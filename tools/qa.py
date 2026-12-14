@@ -96,6 +96,12 @@ def main():
                      ("" if ok else f"\n         heard: \"{' '.join(heard)}\"\n         " + "; ".join(problems)))
         t += length
     lines.append(f"\n{len(spec['clips']) - fails}/{len(spec['clips'])} pieces pass" + ("" if not fails else ": fix the FAIL lines before posting"))
+    ov_path = os.path.join(work, "overlaps.json")  # written by render.py: text and pictures covering each other
+    overlaps = json.load(open(ov_path)) if os.path.exists(ov_path) else []
+    for o in overlaps:
+        lines.append(f"FAIL overlap: {o}  (move one, or add \"overlap\": true to it if intended)")
+    lines.append("no overlapping text or pictures" if not overlaps else f"{len(overlaps)} overlap(s): fix before posting")
+    fails += len(overlaps)
     open(os.path.join(work, "qa.txt"), "w").write("\n".join(lines) + "\n")
     print("\n".join(lines))
     sys.exit(1 if fails else 0)

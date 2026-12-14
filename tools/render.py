@@ -23,6 +23,9 @@ or by asking Claude ("add a title", "smaller captions"). Times are in seconds of
                                                             you have the rights to
   "grade":    "clean" | "warm" | "moody"                    color look for the whole video
   "loudness": -14                                           target loudness (platform standard)
+  "overlap": true            (inside "title", "endcard" or one insert) allow it to cover other text or pictures.
+                            Without it, overlapping captions/title/end card/pop-ups are reported and qa.py fails.
+                            For pop-ups over the title, "title": {..., "hide_during_inserts": true} is usually better.
   "cover_time": 2.0                                         frame used for the cover image; 6 options are also written
                                                             to export/cover_options/
 
@@ -34,7 +37,7 @@ Clips (written by assemble.py):
    "tail": 2}                                               keep 2s after the last word (an outtake after the goodbye)
   {"file": "city.MOV", "mode": "timelapse", "duration": 5, "text": "1 hour later"}   B-roll sped up to fit
 """
-import json, os, subprocess, sys, tempfile, shutil, hashlib
+import json, os, re, subprocess, sys, tempfile, shutil, hashlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hw
 
@@ -73,6 +76,72 @@ def ass_header(margin_v=None):
             "Format: Layer,Start,End,Style,Name,MarginL,MarginR,MarginV,Effect,Text\n") % (W, H, *[st if margin_v is None or st is TXT_STYLE else ",".join(st.split(",")[:-2] + [str(margin_v), "1"])
                 for st in (CAP_STYLE, TXT_STYLE, WORD_STYLE)], HOOK_STYLE, QUOTE_STYLE, LIST_STYLE,
                SERIF_STYLE if margin_v is None else ",".join(SERIF_STYLE.split(",")[:-2] + [str(margin_v), "1"]))
+
+
+def overlap_check(spec, events, title_png_path, title_hidden, endcard_png, endcard_start, inserts, total, margin_v):
+    """Find captions, title, end card and pop-ups that cover each other. Returns a list of plain-English problems.
+    An element with "overlap": true is allowed to overlap (intended). Full-screen cutaways ("fill") are background."""
+    from PIL import Image, ImageFont
+    sec = lambda a: (lambda h, m, x: int(h) * 3600 + int(m) * 60 + float(x))(*a.split(":"))
+    styles = {st.split(",")[0].split(": ")[1]: st.split(",") for st in (CAP_STYLE, WORD_STYLE)}
+    items = []  # (name, t0, t1, (x0, y0, x1, y1), allowed)
+    for e in events:
+        if not e.startswith("Dialogue"):
+            continue
+        f = e.split(",", 9)
+        if f[3] not in styles:
+            continue
+        st = styles[f[3]]
+        size = float(st[2])
+        m = re.search(r"\\fs(\d+)", f[9])
+        size = float(m.group(1)) if m else size
+        m = re.search(r"\\fscy(\d+)", f[9])
+        size *= float(m.group(1)) / 100 if m else 1
+        text = re.sub(r"\{[^}]*\}", "", f[9])
+        font = ImageFont.truetype(os.path.join(FONTS, "Montserrat.ttf"), max(int(size), 1))
+        lines, room = text.split("\\N"), W - 120
+        n = sum(max(1, -(-int(font.getlength(l)) // room)) for l in lines)
+        w = min(max(font.getlength(l) for l in lines), room)
+        mv = margin_v if margin_v is not None else int(st[-2])
+        y1 = H - mv
+        items.append(("captions", sec(f[1]), sec(f[2]), ((W - w) / 2, y1 - n * size * 1.25, (W + w) / 2, y1), False))
+    if title_png_path:
+        tw, th = Image.open(title_png_path).size
+        y = H * spec["title"].get("y", 0.135)
+        cuts = sorted((h["at"], h["at"] + h.get("dur", 2.5)) for h in title_hidden)
+        t0 = 0.0
+        for a, b in cuts + [(total, total)]:  # title is up between the hidden windows
+            if a > t0:
+                items.append(("the title box", t0, a, ((W - tw) / 2, y, (W + tw) / 2, y + th), spec["title"].get("overlap", False)))
+            t0 = max(t0, b)
+    if endcard_png:
+        ew, eh = Image.open(endcard_png).size
+        y = H * spec["endcard"].get("y", 0.74)
+        items.append(("the end card", endcard_start, total, ((W - ew) / 2, y, (W + ew) / 2, y + eh),
+                      spec["endcard"].get("overlap", False)))
+    for i in inserts:
+        if i.get("fill"):
+            continue
+        x0, y0, x1, y1 = i.get("box", [0.06, 0.06, 0.94, 0.46])
+        items.append((f"pop-up {os.path.basename(str(i.get('file', '')))}", i["at"], i["at"] + i.get("dur", 2.5),
+                      (x0 * W, y0 * H, x1 * W, y1 * H), i.get("overlap", False)))
+    problems = []
+    for k, a in enumerate(items):
+        for b in items[k + 1:]:
+            if a[0] == b[0] == "captions" or a[4] or b[4]:
+                continue
+            t0, t1 = max(a[1], b[1]), min(a[2], b[2])
+            ra, rb = a[3], b[3]
+            if t1 - t0 > 0.05 and min(ra[2], rb[2]) - max(ra[0], rb[0]) > 4 and min(ra[3], rb[3]) - max(ra[1], rb[1]) > 4:
+                problems.append(f"{a[0]} and {b[0]} overlap at {t0:.1f}-{t1:.1f}s")
+    merged = []  # one line per pair of elements, not one per caption
+    for p in problems:
+        key = p.split(" overlap")[0]
+        if merged and merged[-1][0] == key:
+            merged[-1][1] = merged[-1][1].split(" at ")[0] + " at " + merged[-1][1].split(" at ")[1].split("-")[0] + "-" + p.split("-")[-1]
+        else:
+            merged.append([key, p])
+    return [m[1] for m in merged]
 
 
 def talk_keep(words, clip, dur):
@@ -699,6 +768,12 @@ def main():
         chain.append(f"[{cur}][{inputs.count('-i') - 1}:v]overlay=x=(W-w)/2:y=H*{ec.get('y', 0.74)}:"
                      f"shortest=1:enable='gte(t,{st:.2f})'[ec]")
         cur = "ec"
+    problems = overlap_check(spec, events, png if spec.get("title") else None, hidden if spec.get("title") else [],
+                             epng if spec.get("endcard") else None, st if spec.get("endcard") else 0,
+                             inserts, t, spec.get("caption_margin_v"))
+    json.dump(problems, open(os.path.join(work, "overlaps.json"), "w"))
+    for p in problems:
+        print("OVERLAP: " + p + '  (move one, or add "overlap": true to it if intended)', flush=True)
     spd = spec.get("speed", 1.0)
     chain.append(f"[{cur}]setpts=PTS/{spd}[v]" if spd != 1.0 else f"[{cur}]null[v]")
     # audio: voice + optional royalty-free music bed (ducked under voice) + timed sound effects

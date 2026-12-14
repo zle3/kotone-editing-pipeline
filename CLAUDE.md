@@ -33,7 +33,8 @@ Run every tool with the project's Python, written with forward slashes so it wor
 3. `python tools/qa.py <video>`. Every piece must PASS before you hand it over. A FAIL means a clipped word,
    leftover restart, doubled line or dead air: fix the cut (trim in the spec, or another take) and render again.
 4. Hand over the file path from `<videos>/<video>/export/` and say what you checked. Never call a video done
-   without a passing qa.py; say plainly what you could not check (you can't hear it: ask for one listen).
+   without a passing qa.py (it also fails when captions, title, end card or pop-ups cover each other: move one,
+   hide the title during pop-ups, or mark it "overlap": true only if the owner wants it); say plainly what you could not check (you can't hear it: ask for one listen).
 
 **"show me the takes for <line>"**: `python tools/takes.py <video> "<words>"`, give the folder path.
 

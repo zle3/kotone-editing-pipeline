@@ -215,7 +215,7 @@ errors without saying what they mean and what you'll do.
 ## What's inside
 - `tools\assemble.py`: splits recordings into takes by sound, matches them to your script (or drops restarts), cuts in silence
 - `tools\render.py`: captions, title box, zoom, pop-ups, end card; uses the graphics card when available
-- `tools\qa.py`: checks every line of the finished video for clipped words, leftover restarts, doubled lines, dead air
+- `tools\qa.py`: checks every line of the finished video for clipped words, leftover restarts, doubled lines, dead air, and text or pictures covering each other
 - `tools\takes.py`: every take of one line as labelled clips, to pick by ear
 - `tools\sort_drop.py`, `tools\transcribe.py`: sorting and speech-to-text (on your computer, nothing uploaded)
 - `setup.py`, `update.py`: setup and "check for updates"
