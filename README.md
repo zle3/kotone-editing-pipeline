@@ -228,4 +228,4 @@ errors without saying what they mean and what you'll do.
 
 ## License
 Code: MIT (see LICENSE). Fonts in `assets\fonts`: SIL Open Font License (Montserrat, Lora).
-Made by Kotone Digital. Not affiliated with Anthropic.
+Made by [Kotone Digital](https://kotonedigital.com). Not affiliated with Anthropic.
