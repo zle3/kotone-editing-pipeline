@@ -26,7 +26,7 @@ elif _cuda_libs() and os.environ.get("_KOTONE_LIBS") != "1" and __name__ != "__m
     # Linux reads LD_LIBRARY_PATH only at start: run the same command again with it set
     os.environ["_KOTONE_LIBS"] = "1"
     os.environ["LD_LIBRARY_PATH"] = os.pathsep.join(_cuda_libs() + [os.environ.get("LD_LIBRARY_PATH", "")])
-    os.execv(sys.executable, [sys.executable] + sys.argv)
+    os.execv(sys.executable, [sys.executable, *sys.orig_argv[1:]])
 
 CONFIG_PATH = os.path.join(ROOT, "config.json")  # written by setup.py, never committed
 CONFIG = json.load(open(CONFIG_PATH, encoding="utf-8")) if os.path.exists(CONFIG_PATH) else {}

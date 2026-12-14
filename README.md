@@ -66,12 +66,13 @@ Setup has 7 steps, each one prints its progress:
 [5/7] Speech-to-text model                      3-10 minutes, shows a progress bar:
         [##########----------] 1.55 / 3.09 GB  (50%)
 [6/7] Your folders and settings                 instant
-[7/7] Test: editing a 5-second sample video     about a minute
+[7/7] Self-test: editing a test recording       1-3 minutes
 READY.
 ```
 
-At the end it edits a 5-second test video (made with the Windows computer voice, no camera needed), so you know it
-works before you record anything.
+At the end it runs a self-test: a recording made with the Windows computer voice (no camera needed) that has the
+problems real recordings have: a restart, an "um", a reworded retake. It edits it with and without a script and checks
+it kept exactly the right takes. If anything is wrong on your computer, you find out now, not on your first real video.
 
 **Then:** close Claude Code, open the new **kotone-editor** folder, click the address bar, type `claude` and press
 Enter. Claude only knows the editor's commands when it's opened *inside* that folder.
@@ -121,6 +122,27 @@ Just talk. Restarts, false starts and "um" takes are dropped automatically, then
 
 ---
 
+## Edit from your phone (optional)
+
+Record on your phone, edit from your phone, post from your phone. Your computer does the work at home.
+
+**1. Connect Google Drive so your clips reach the computer**
+- Install **Google Drive for desktop** on the computer (`winget install -e --id Google.GoogleDrive`) and sign in.
+- Point the editor's videos folder into your Drive, then run setup again:
+  `python setup.py --videos "G:\My Drive\Kotone editor"`  (Drive is usually `G:`; check "Google Drive" in File Explorer)
+- From your phone, upload clips to `Kotone editor\drop` in the Google Drive app. Finished videos appear in the video's
+  `export` folder in Drive, ready to download and post.
+- Also connect **Google Drive in Claude** (claude.ai, Settings, Connectors, Google Drive). Claude can then read the
+  scripts, notes and ideas you keep in Google Docs. Video files go through Drive for desktop, not the connector.
+
+**2. Turn on Remote Control**
+- On the computer, open Claude Code in the editor folder and type **`/rc`**. Scan the QR code with your phone.
+- On your phone, the **Claude app** opens the same session (Code tab). Say "check the drop", "edit my video", anything.
+- The computer has to stay on and Claude Code has to keep running. Works on Pro and up.
+  Details: https://code.claude.com/docs/en/remote-control
+
+---
+
 ## Privacy
 
 Everything runs on your computer: speech-to-text, cutting and rendering. Your videos are never uploaded anywhere.
@@ -157,9 +179,13 @@ errors without saying what they mean and what you'll do.
    where it's at. Never leave them waiting with no update.
    - `NEED ffmpeg` / `NEED git` / `NEED python`: offer the winget command it shows, then run setup again.
    - Anything else under NEED: explain it, fix it, run setup again. Setup is safe to repeat.
-3. When it prints `READY`, tell them: the test video's path (so they can watch it), then to open a new Claude Code
+3. When it prints `READY`, tell them where the self-test videos are (so they can watch them), then to open a new Claude Code
    **inside the editor folder** (the editor's commands only load there) and say "edit my video". Remind them it's a
    template: they can ask you to change anything.
+4. Then offer the optional phone setup ("Edit from your phone" above): ask if they want to edit remotely. If yes,
+   walk them through Google Drive for desktop (offer the winget command, then rerun setup with `--videos` inside
+   their Drive folder), connecting Google Drive in claude.ai settings, and typing `/rc` in the editor folder.
+   Also tell them how much of their plan a video uses ("How much of your Claude plan it uses" above).
 
 ---
 

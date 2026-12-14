@@ -6,7 +6,7 @@
   python setup.py --check                  check everything, change nothing
 
 Steps: Windows check -> ffmpeg + git -> Python packages in .venv -> NVIDIA GPU (optional) -> speech model ->
-config.json + your folders -> a 5-second test video, edited end to end.
+config.json + your folders -> self-test (a recording with retakes, edited with and without a script).
 It never installs system programs itself: when ffmpeg or git is missing it prints the one command to run.
 """
 import argparse, json, os, platform, shutil, subprocess, sys
@@ -193,7 +193,7 @@ def main():
     else:
         need("videos folder", f"{cfg['videos_folder']} doesn't exist")
 
-    step(7, "Test: editing a 5-second sample video end to end")
+    step(7, "Self-test: editing a test recording with retakes, with and without a script")
     if a.check or a.skip_test:
         print("        skipped", flush=True)
     elif not any(x[0] == "NEED" for x in status):
@@ -202,36 +202,20 @@ def main():
 
 
 def test(cfg):
-    folder = os.path.join(cfg["videos_folder"], "_setup-test")
-    os.makedirs(folder, exist_ok=True)
-    line = "This is a test of my new video editor. If you can read this, it works."
-    wav = os.path.join(folder, "voice.wav")
-    if WIN:
-        ps = ("Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; "
-              f"$s.SetOutputToWaveFile('{wav}'); $s.Speak('{line}'); $s.Dispose()")
-        run(["powershell", "-NoProfile", "-Command", ps])
-    if not os.path.exists(wav):
-        need("test video", "couldn't make the test voice (Windows speech); skipped")
-        return
-    clip = os.path.join(folder, "test.mp4")
-    run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=0x3b6e8f:s=1080x1920:r=30", "-i", wav,
-         "-af", "adelay=800|800,apad=pad_dur=1", "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", clip])
-    os.remove(wav)
-    open(os.path.join(folder, "script.txt"), "w", encoding="utf-8").write(line + "\n")
-    for i, (tool, what, *args) in enumerate((["assemble.py", "finding the takes", "_setup-test"],
-                                              ["render.py", "rendering", os.path.join("projects", "_setup-test", "edit.json")],
-                                              ["qa.py", "checking the result", "_setup-test"]), 1):
-        print(f"        {i}/3 {what}...", flush=True)
-        r = run([VPY, os.path.join("tools", tool), *args], cwd=ROOT)
-        if r.returncode:
-            need("test video", f"{tool} failed:\n{(r.stdout + r.stderr)[-1500:]}")
-            return
-    ok("test video", os.path.join(folder, "export", "_setup-test.mp4"))
+    """tools/selftest.py: a generated recording with a restart, an 'um' and a retake, edited with and without a script,
+    each checked against the right answer. Any failure here means the editor isn't working on this computer."""
+    code, tail = stream([VPY, os.path.join(ROOT, "tools", "selftest.py")], lambda l: True)
+    if code:
+        need("self-test", "the editor didn't edit the test recording correctly:\n" + tail[-1500:])
+    else:
+        ok("self-test", "both test edits correct (videos in " + os.path.join(cfg["videos_folder"], "_selftest-*") + ")")
 
 
 def finish():
     needs = [s for s in status if s[0] == "NEED"]
-    print("\nREADY. Open Claude Code in this folder and say: edit my video" if not needs else
+    print("\nREADY. Open Claude Code in this folder and say: edit my video"
+          "\nOptional: edit from your phone. Connect Google Drive and type /rc in Claude Code (see README:"
+          " Edit from your phone)." if not needs else
           f"\n{len(needs)} thing(s) to fix above, then run setup again.")
     return 1 if needs else 0
 
