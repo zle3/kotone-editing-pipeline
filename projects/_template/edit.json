@@ -1,0 +1,8 @@
+{
+  "caption_style": "phrase",
+  "caption_margin_v": 360,
+  "cover_time": 2.0,
+  "clips": [],
+  "zooms": [{"at": 0, "type": "push", "dur": 3}],
+  "lane": "everyday"
+}

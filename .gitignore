@@ -1,0 +1,13 @@
+# yours, never uploaded: settings, notes, videos, working files
+config.json
+content/
+videos/
+work/
+projects/*
+!projects/_template/
+.venv/
+__pycache__/
+*.mp4
+*.mov
+*.MOV
+*.wav
