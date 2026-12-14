@@ -105,8 +105,31 @@ Just talk. Restarts, false starts and "um" takes are dropped automatically, then
 | "show me the takes for *line*" | Exports every take of one line as short clips, so you can pick by ear |
 | "use take 2 for line 5" | Swaps a take without redoing anything else |
 | "write a script about *topic*" | A script in your voice, with a delivery note per line |
+| "interview me about *topic*" | Claude asks you questions; you answer in one voice memo; it writes the script from your own words |
 | "add this to my ideas" | Saves it in `content\ideas.md` |
 | "check for updates" | Shows what's new and updates. Your videos, notes and rules are never touched |
+
+---
+
+## How much of your Claude plan it uses
+
+Video never goes to Claude: your computer turns it into words, and only the words go to Claude. That keeps it cheap.
+Measured on a real 90-second video (two clips, 68 takes, a 14-line script), with Sonnet, the default model on Pro:
+
+| | Claude work | Time |
+|---|---|---|
+| **One video, no changes** ("edit my video") | about 0.85 million tokens, about $0.35 at API prices | about 5 minutes |
+| **Each change after** ("new title", "swap a take", "smaller captions") | about 0.2-0.4 million tokens | 1-2 minutes |
+| **A realistic edit** (the video + 3 changes) | about 2 million tokens, about $0.55 at API prices | about 10 minutes |
+
+Most of those tokens are cheap re-reads of the same conversation, not new text. Anthropic doesn't publish Pro limits
+as numbers, and your Claude chats share the same limit, so check for yourself: type **`/status`** in Claude Code
+before and after your first video. Larger models (Opus) use your plan faster than Sonnet.
+
+To use less:
+- Ask for all your changes in one message ("new title, smaller captions, use take 2 for line 5").
+- Start a fresh Claude Code session for each new video (`/clear`): long conversations cost more per message.
+- Use a script: script mode needs fewer back-and-forths than cutting a freestyle recording.
 
 ---
 

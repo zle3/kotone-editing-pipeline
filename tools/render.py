@@ -1,22 +1,38 @@
 #!/usr/bin/env python3
 """Render a short-form vertical video from an edit spec (JSON).
 
-Usage: render.py projects/<date>/edit.json [--preview]
+Usage: python tools/render.py projects/<video>/edit.json [--preview]
 
-Spec format (see projects/20261201/edit.json):
-{
-  "source_dir": "$KOTONE_MEDIA/<video>",         # $KOTONE_MEDIA = your videos folder (config.json)
-  "work_dir":   "work/20261201",          # transcripts live here (<clip>.json from transcribe.py)
-  "output":     "$KOTONE_MEDIA/<video>/export/final.mp4",
-  "clips": [
-    {"file": "IMG_0624.MOV", "mode": "talk",            # talk = auto-cut dead space via transcript
-     "pad": [0.08, 0.15], "max_gap": 0.35,              # optional cut tuning
-     "trim": [0, 38],                                   # optional source in/out
-     "blur": [[x0,y0,x1,y1], ...]},                     # normalized boxes on the 9:16 frame
-    {"file": "IMG_0626.MOV", "mode": "timelapse", "duration": 5,
-     "trim": [0, 970], "blur": [...], "text": "1 hour later"}
-  ]
-}
+assemble.py writes the spec for you (clips, trims, captions). Everything below is optional and can be added by hand
+or by asking Claude ("add a title", "smaller captions"). Times are in seconds of the finished video; anything with
+"at_word" is placed on the first time that word or phrase is said (after the previous item).
+
+  "title":            {"text": "Hook for strangers"}        white rounded box at the top for the whole video
+  "day": 3, "series_total": 30                              adds a "DAY 3/30" label above the title
+  "caption_style":    "phrase" | "word"                     short phrases (default for talking videos) or one word at a time
+  "caption_size":     85                                    caption size in percent (100 = default)
+  "caption_margin_v": 360                                   caption height from the bottom in pixels (keep them off the mouth)
+  "zooms":    [{"at": 0, "type": "push", "dur": 3}]         slow push-in; "at_word" also works; "scale": 1.15 = 15%
+  "endcard":  {"text": "follow for part 2", "dur": 2.5, "y": 0.66}   pill near the end ("y" = height, 0-1)
+  "inserts":  [{"file": "proof.jpg", "at_word": "screenshot", "dur": 2.5}]
+                                                            pop-up picture or clip (path in the editor folder or the
+                                                            video folder); "fill": true = full screen;
+                                                            "blur": [[x0,y0,x1,y1]] boxes, 0-1 of the picture
+  "sfx":      [{"file": "assets/ding.mp3", "at_word": "free", "volume": 0.6}]   sound effect
+  "music":    {"file": "assets/bed.mp3", "volume": 0.12}    music under the voice (ducks when you talk); use music
+                                                            you have the rights to
+  "grade":    "clean" | "warm" | "moody"                    color look for the whole video
+  "loudness": -14                                           target loudness (platform standard)
+  "cover_time": 2.0                                         frame used for the cover image; 6 options are also written
+                                                            to export/cover_options/
+
+Clips (written by assemble.py):
+  {"file": "IMG_0624.MOV", "mode": "talk", "trim": [12.3, 18.9],   source in/out
+   "cut": [[14.0, 15.2]],                                   parts to remove inside the trim
+   "blur": [[x0, y0, x1, y1]],                              boxes (0-1 of the 9:16 frame) to blur: screens, faces, addresses
+   "captions": false,                                       no captions on this clip
+   "tail": 2}                                               keep 2s after the last word (an outtake after the goodbye)
+  {"file": "city.MOV", "mode": "timelapse", "duration": 5, "text": "1 hour later"}   B-roll sped up to fit
 """
 import json, os, subprocess, sys, tempfile, shutil, hashlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -453,7 +469,12 @@ def main():
                   "".join(f"[af{i}]" for i in range(len(ranges))) + f"concat=n={len(ranges)}:v=0:a=1[ac]"]
             length = sum(e - s for s, e in ranges)
             if clip.get("captions", True):
-                events += caption_events(words, ranges, t, spec.get("caption_style", "bold3"), sink=timeline)
+                caps = caption_events(words, ranges, t, spec.get("caption_style", "bold3"), sink=timeline)
+                pct = spec.get("caption_size", 100)  # caption size in percent of the default
+                if pct != 100:
+                    caps = [",".join(f[:9] + [f"{{\\fscx{pct}\\fscy{pct}}}" + f[9]]) if e.startswith("Dialogue") else e
+                            for e in caps for f in [e.split(",", 9)]]
+                events += caps
             else:  # an old render with its own captions and title (callback clip): nothing new on top
                 bare.append({"at": t, "dur": sum(e - s for s, e in ranges)})
             print(f"{clip['file']}: {dur:.1f}s -> {length:.1f}s ({len(ranges)} cuts)", flush=True)

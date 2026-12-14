@@ -39,6 +39,17 @@ Run every tool with the project's Python, written with forward slashes so it wor
 
 **"write a script for <idea>"**: see Scripts below. Save it as `<videos>/<video>/script.txt` once agreed.
 
+**"interview me about <topic>"**: the best scripts come from the owner talking, not from you writing.
+1. Ask 8-12 open questions, grouped (why / what happened / who it's for / what's the catch). Ask for stories and
+   moments ("walk me through...", "what was the most frustrating moment"), not yes/no. Include one "finish this
+   sentence a few ways" question: it usually produces the closing line.
+2. They answer in one voice memo, like talking to a friend (restarts fine), and drop it in `videos/drop`.
+3. "check the drop" sorts it; transcribe it: `python tools/transcribe.py <file> --out work/<video>`. Read the .txt.
+4. Pick ONE idea: the most specific, surprising answer is the payoff. Say what you cut and why.
+5. Write the script from their own sentences (tighten, don't rewrite): open/close loop check, numbered lines,
+   direction per line (Scripts below). Save it as `script.txt` in the video's folder, ready for script mode.
+6. Update `content/voice.md` with new phrases, habits and facts from the memo, so the next script sounds more like them.
+
 **"add an idea" / "what should I post"**: keep `content/ideas.md` (hook | payoff | status). Pick by payoff strength.
 
 **"change ..." / "always ..." / "never ..."** (style, rules, defaults): this project is a template the owner is meant to
@@ -67,8 +78,10 @@ For each new recording:
 4. One idea per video. Extra ideas go to `content/ideas.md`.
 
 ## Scripts
-- Open a loop in the hook (a question or promise) and close it in the last line. Remind the viewer of it once in the
-  middle. Check this before handing a script over.
+- Open a loop in the hook (a question or promise) and close it at the end, in the last 2-3 lines. Remind the viewer of
+  it once in the middle. A loop that's answered early (in the first third) doesn't hold anyone: if the thesis has to
+  come early, open a second question that only the ending answers. Check this before handing a script over, and
+  say which line opens and which closes.
 - Written in the owner's voice (`content/voice.md`): their words, their rhythm. Short lines, one breath each.
 - Every line gets a direction note: tone and delivery ("flat, deadpan", "slow down here", "lean in").
 - Number the lines; the owner records them in order.
