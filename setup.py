@@ -96,6 +96,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--videos", help="keep clips and finished videos in another folder (default: .\\videos)")
     ap.add_argument("--language", help="language you speak in your videos, e.g. en, es, fr (default en; others untested)")
+    ap.add_argument("--captions", choices=["word", "phrase"],
+                    help="caption style for new videos: one word at a time, or short phrases (default phrase)")
     ap.add_argument("--check", action="store_true", help="report only, change nothing")
     ap.add_argument("--skip-test", action="store_true")
     a = ap.parse_args()
@@ -180,6 +182,9 @@ def main():
     if a.videos:
         cfg["videos_folder"] = os.path.abspath(os.path.expanduser(a.videos))
     cfg.setdefault("videos_folder", os.path.join(ROOT, "videos"))  # default: inside this folder, never uploaded
+    if a.captions:
+        cfg["captions"] = a.captions
+    cfg.setdefault("captions", "phrase")
     if fix:
         for d in (cfg["videos_folder"], os.path.join(cfg["videos_folder"], "drop"), os.path.join(ROOT, "content")):
             os.makedirs(d, exist_ok=True)
@@ -190,6 +195,8 @@ def main():
         json.dump(cfg, open(CONFIG, "w", encoding="utf-8"), indent=2)
     if os.path.isdir(cfg["videos_folder"]):
         ok("videos folder", cfg["videos_folder"] + "  (new clips go in its drop folder)")
+        ok("captions", {"word": "one word at a time", "phrase": "short phrases"}[cfg["captions"]] +
+           "  (change any time: python setup.py --captions word|phrase)")
     else:
         need("videos folder", f"{cfg['videos_folder']} doesn't exist")
 

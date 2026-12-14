@@ -89,8 +89,10 @@ For each new recording:
 
 ## Style (defaults; the owner's rules above win)
 - Grounded and relatable: "could a viewer make this on their phone tonight?" Editing serves clarity.
-- Captions: `"phrase"` (a short phrase held on screen, white, on the chest, never over the mouth). `"word"` = one word
-  at a time. Title box at the top for a hook; end card pill above the captions (`"endcard": {"text": ..., "y": 0.66}`).
+- Captions: the owner chose at setup (`config.json` "captions": `"phrase"` = a short phrase held on screen, `"word"` =
+  one word at a time); new videos start with it. White, on the chest, never over the mouth. If config.json has no
+  "captions" yet, ask once ("one word at a time, or short phrases?") and save it with `python setup.py --captions <x>`.
+  "Switch to word/phrase captions" = change the default the same way; "for this one" = only that video's edit.json. Title box at the top for a hook; end card pill above the captions (`"endcard": {"text": ..., "y": 0.66}`).
 - Effects budget per video: one zoom on the hook, at most one more on the biggest moment; 0-2 quiet sound effects;
   pop-ups only for proof (a real screenshot or photo), never decoration.
 - Keep all text inside the middle 75% of the height (12.5%-87.5%).

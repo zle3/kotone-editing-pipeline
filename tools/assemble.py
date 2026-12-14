@@ -276,8 +276,11 @@ def main():
                   open(os.path.join(edit_dir, os.path.splitext(clip)[0] + ".json"), "w"))
 
     spec_path = os.path.join(proj, "edit.json")
-    spec = json.load(open(spec_path)) if os.path.exists(spec_path) else \
-        json.load(open(os.path.join(hw.ROOT, "projects", "_template", "edit.json")))
+    if os.path.exists(spec_path):
+        spec = json.load(open(spec_path))
+    else:  # new video: template + the owner's caption choice from setup ("word" or "phrase")
+        spec = json.load(open(os.path.join(hw.ROOT, "projects", "_template", "edit.json")))
+        spec["caption_style"] = hw.CONFIG.get("captions", spec.get("caption_style", "phrase"))
     spec.update(source_dir=f"$KOTONE_MEDIA/{a.video}", work_dir=f"work/{a.video}/edit",
                 output=f"$KOTONE_MEDIA/{a.video}/export/{a.video}.mp4")
     # each kept line is one continuous piece cut in silence: trim = sound start/end plus room, nothing cut inside it

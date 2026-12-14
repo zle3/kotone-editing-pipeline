@@ -139,6 +139,8 @@ To use less:
   follows them over the defaults.
 - **Your voice:** `content\voice.md`, how you talk. Send Claude a voice memo of yourself explaining something, and
   ask it to fill this in. Scripts will sound like you.
+- **Captions:** one word at a time or short phrases, chosen at setup. Change it any time: say "switch to single-word
+  captions" (or run `python setup.py --captions word`). One video only? Say "use word captions for this one".
 - **Style:** captions, title box, zooms and end card are all in `projects\<video>\edit.json`. Ask Claude, or edit
   them yourself (every option is listed at the top of `tools\render.py`).
 - **Change the code:** it's yours. If an update would overwrite something you changed, it stops and tells you.
@@ -194,9 +196,11 @@ errors without saying what they mean and what you'll do.
 1. Ask where to put the editor (default `%USERPROFILE%\kotone-editor`). Everything lives in that one folder: tools,
    notes (`content\`) and videos (`videos\`). Ask about another location for videos only if they want them on another
    drive. Ask which language they'll speak in their videos (default English; others work but are untested).
+   Ask which captions they want: **one word at a time** (fast, punchy, common on TikTok/Reels) or **short phrases**
+   (calmer, easier to read, what the author uses for talking videos). Default: phrases.
    Then `git clone https://github.com/zle3/kotone-editing-pipeline <folder>`.
    No git? Offer `winget install -e --id Git.Git`, then continue in a new terminal.
-2. In that folder, run `python setup.py` (add `--language <code>` for a language other than English, and
+2. In that folder, run `python setup.py --captions word|phrase` (add `--language <code>` for a language other than English, and
    `--videos "<folder>"` for another videos location). It takes 10-20 minutes the first time: **run it in the
    background and pass on every `[n/7]` step and progress bar line to the user as it appears**, so they always see
    where it's at. Never leave them waiting with no update.

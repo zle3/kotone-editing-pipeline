@@ -107,8 +107,9 @@ def check_edit(video, spans):
 
 def main():
     folders = {m: os.path.join(hw.MEDIA, f"_selftest-{m}") for m in ("script", "noscript")}
-    for f in folders.values():
-        shutil.rmtree(f, ignore_errors=True)
+    for m, f in folders.items():  # start clean: old edits would keep old settings
+        for d in (f, os.path.join(hw.ROOT, "projects", f"_selftest-{m}"), os.path.join(hw.ROOT, "work", f"_selftest-{m}")):
+            shutil.rmtree(d, ignore_errors=True)
     step("making a test recording with a restart, an 'um' and a retake...")
     spans, err = make_recording(folders["script"])
     if err:
