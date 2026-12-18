@@ -167,7 +167,7 @@ def _norm_word(w):
 def fix_to_script(words, lines):
     """Fix misheard words using the script, without touching ad-libs.
     Each phrase is matched to its closest script sentence; a run of up to 3 words that differs from the script
-    is replaced only when it sounds alike ("Someone a" -> "Some want a") and the words around it agree.
+    is replaced only when it sounds alike ("their" heard as "there") and the words around it agree.
     New words share the old words' time span, so caption timing still comes from the audio."""
     import difflib
     if not lines:
@@ -255,7 +255,7 @@ def loudness(path, hop=0.02):
 
 
 def snap_to_voice(ranges, env, t0, t1):
-    """Whisper word times run early on soft endings ("client", "from scratch") and leave dead air elsewhere.
+    """Whisper word times run early on soft endings (a trailing "s" or "ch") and leave dead air elsewhere.
     Move each range's edges to where the voice actually starts and stops (unslop rule 3: no dead space),
     searching up to 0.6s past the last word so trailing syllables are kept."""
     import numpy as np
@@ -270,7 +270,7 @@ def snap_to_voice(ranges, env, t0, t1):
         if len(loud):
             j = i0 + loud[-1] + 1
             stop = min(int(hi / hop), j + int(0.35 / hop))
-            hiss = np.nonzero(hi_db[j:stop] > 6)[0]  # a hissy ending ("scratch", "goals"), maybe after a short dip
+            hiss = np.nonzero(hi_db[j:stop] > 6)[0]  # a hissy ending ("-tch", "-s"), maybe after a short dip
             j += hiss[-1] + 1 if len(hiss) else 0
             s, e = max(lo, (i0 + loud[0]) * hop - 0.08), min(hi, j * hop + 0.12)
         out.append([s, e])
