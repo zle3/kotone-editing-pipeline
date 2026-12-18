@@ -39,11 +39,11 @@ from the code or a test run.
 | What | State now | Source |
 |---|---|---|
 | Released editor (`main`) | **Live**: Windows 10/11, script and no-script modes, word or phrase captions, self-test at setup | `README.md`, git 781d87c |
-| Phrase-by-phrase transcription (Silero VAD, large-v3-turbo on CPU) | **On the `port-captions` branch, not released** | `tools/transcribe.py`, `tools/hw.py` |
-| Script check (`fix_to_script`) and voice-snapped cut edges (`snap_to_voice`) | **On the `port-captions` branch, not released** | `tools/render.py` |
-| qa.py run automatically after every full render | **On the `port-captions` branch, not released** | `tools/render.py` (end of `main`) |
-| Caption and framing zones (`tools/zones.py`) | **On the `port-captions` branch, not released** | `tools/zones.py`, `tools/assemble.py` |
-| Two-layer bible (`docs/editor-bible.md` + `content/my-bible.md`) | **On the `port-captions` branch, not released** | `setup.py` `ensure_content`, `update.py`, `CLAUDE.md` |
+| Phrase-by-phrase transcription (Silero VAD, large-v3-turbo on CPU) | **Released** 2026-12-18 (git 8a16330) | `tools/transcribe.py`, `tools/hw.py` |
+| Script check (`fix_to_script`) and voice-snapped cut edges (`snap_to_voice`) | **Released** 2026-12-18 (git 8a16330) | `tools/render.py` |
+| qa.py run automatically after every full render | **Released** 2026-12-18 (git 8a16330) | `tools/render.py` (end of `main`) |
+| Caption and framing zones (`tools/zones.py`) | **Released** 2026-12-18 (git 8a16330) | `tools/zones.py`, `tools/assemble.py` |
+| Two-layer bible (`docs/editor-bible.md` + `content/my-bible.md`) | **Released** 2026-12-18 (git 8a16330) | `setup.py` `ensure_content`, `update.py`, `CLAUDE.md` |
 | macOS and Linux | **Not supported.** `tools/selftest.py` can use macOS `say` for testing only | `README.md` "Before you start" |
 | Languages other than English | **Works, untested** | `setup.py` step 5 prints so |
 
@@ -258,16 +258,16 @@ decision is not deleted: its status says what replaced it.
 
 | # | Date (Pacific) | Decision | Why | Status now |
 |---|---|---|---|---|
-| E10 | 2026-12-18 | Two-layer bible: `docs/editor-bible.md` ships and is replaced on update; `content/my-bible.md` is the user's, created by setup, by update when missing, or by Claude from the template | Editor rules can change with every release without ever touching what a user decided | On branch, not released |
-| E9 | 2026-12-18 | Adopt a caption guide and a framing guide (section 5); `tools/zones.py` places everything automatically when an edit is built | Consistent, readable placement on every video without hand-tuning; nothing hidden by the platform's buttons or text | On branch, not released |
-| E8 | 2026-12-18 | Bottom limit 80% of the height, not the 83% measured in the reference reel | Margin for platforms and phones that draw more text at the bottom | On branch, not released |
-| E7 | 2026-12-18 | Phrase captions: at most 3 words and 22 characters, break at a pause over 0.35 s, no highlight or animation; phrase is the setup default | 2-3 words at a time read calmly; longer phrases wrap or cover the chest | On branch, not released |
-| E6 | 2026-12-18 | render.py runs qa.py after every full render; `--no-qa` skips it; previews and variants skip it | Subtitles right on the first render: the check can't be forgotten | On branch, not released |
-| E5 | 2026-12-18 | Cut edges snap to the voice (`snap_to_voice`, 3 dB above room tone); qa.py checks the same ranges | Whisper word times run early on soft endings and leave dead air elsewhere | On branch, not released |
-| E4 | 2026-12-18 | Script check (`fix_to_script`): misheard runs of up to 3 words are replaced from the script only when they sound alike and neighbours agree; ad-libs kept; timing from audio | Correct captions on the first render without rewriting what was really said | On branch, not released |
-| E3 | 2026-12-18 | Default speech model on CPU: large-v3-turbo (was small.en / small); NVIDIA keeps large-v3 | small.en misheard words often enough that captions needed hand fixes; turbo is near large-v3 accuracy at a few times its speed | On branch, not released |
-| E2 | 2026-12-18 | Transcribe phrase by phrase: Silero VAD (threshold 0.3, pauses of 0.4 s or more) splits speech; each phrase is transcribed alone with no memory of the previous text | Works on newly shot video with no transcript or script: no carried-over or invented words, word times stay inside their phrase. Threshold 0.3 because a quiet phrase before a retake was missed at 0.5 | On branch, not released |
-| E1 | 2026-12-18 | `RENDER_VERSION` bumped to 10 | Cached clip parts must re-render with the new cuts and captions | On branch, not released |
+| E10 | 2026-12-18 | Two-layer bible: `docs/editor-bible.md` ships and is replaced on update; `content/my-bible.md` is the user's, created by setup, by update when missing, or by Claude from the template | Editor rules can change with every release without ever touching what a user decided | Released (git 8a16330) |
+| E9 | 2026-12-18 | Adopt a caption guide and a framing guide (section 5); `tools/zones.py` places everything automatically when an edit is built | Consistent, readable placement on every video without hand-tuning; nothing hidden by the platform's buttons or text | Released (git 8a16330) |
+| E8 | 2026-12-18 | Bottom limit 80% of the height, not the 83% measured in the reference reel | Margin for platforms and phones that draw more text at the bottom | Released (git 8a16330) |
+| E7 | 2026-12-18 | Phrase captions: at most 3 words and 22 characters, break at a pause over 0.35 s, no highlight or animation; phrase is the setup default | 2-3 words at a time read calmly; longer phrases wrap or cover the chest | Released (git 8a16330) |
+| E6 | 2026-12-18 | render.py runs qa.py after every full render; `--no-qa` skips it; previews and variants skip it | Subtitles right on the first render: the check can't be forgotten | Released (git 8a16330) |
+| E5 | 2026-12-18 | Cut edges snap to the voice (`snap_to_voice`, 3 dB above room tone); qa.py checks the same ranges | Whisper word times run early on soft endings and leave dead air elsewhere | Released (git 8a16330) |
+| E4 | 2026-12-18 | Script check (`fix_to_script`): misheard runs of up to 3 words are replaced from the script only when they sound alike and neighbours agree; ad-libs kept; timing from audio | Correct captions on the first render without rewriting what was really said | Released (git 8a16330) |
+| E3 | 2026-12-18 | Default speech model on CPU: large-v3-turbo (was small.en / small); NVIDIA keeps large-v3 | small.en misheard words often enough that captions needed hand fixes; turbo is near large-v3 accuracy at a few times its speed | Released (git 8a16330) |
+| E2 | 2026-12-18 | Transcribe phrase by phrase: Silero VAD (threshold 0.3, pauses of 0.4 s or more) splits speech; each phrase is transcribed alone with no memory of the previous text | Works on newly shot video with no transcript or script: no carried-over or invented words, word times stay inside their phrase. Threshold 0.3 because a quiet phrase before a retake was missed at 0.5 | Released (git 8a16330) |
+| E1 | 2026-12-18 | `RENDER_VERSION` bumped to 10 | Cached clip parts must re-render with the new cuts and captions | Released (git 8a16330) |
 
 ## 10. Agents
 
@@ -311,8 +311,8 @@ decision is not deleted: its status says what replaced it.
 ## 13. Open items
 
 ### Waiting on the maintainer
-- **Release the caption/framing update** (git 5bc67d6, a92f862): test a fresh install and an update on a clean Windows
-  machine, then merge to main.
+- **Clean Windows install and update test** for git 8a16330: not run before release (tested on macOS only); users
+  are testing it. Report problems as GitHub issues.
 
 ### Known problems
 - Languages other than English are untested.
@@ -340,4 +340,4 @@ Check from: 2026-12-18
 
 | Date (Pacific) | What changed | By |
 |---|---|---|
-| 2026-12-18 | git 5bc67d6, a92f862: phrase-by-phrase transcription (Silero VAD; large-v3-turbo on CPU, large-v3 on NVIDIA), script check, voice-snapped cut edges, qa.py after every full render (`--no-qa`), phrase captions max 3 words / 22 chars, `tools/zones.py` caption and framing guide, two-layer bible (`content/my-bible.md` from setup, update or Claude). First version of this file (all sections) | maintainer |
+| 2026-12-18 | git 8a16330 (merge of 5bc67d6, a92f862, af0c0cd, 43f2f70), released to users: phrase-by-phrase transcription (Silero VAD; large-v3-turbo on CPU, large-v3 on NVIDIA), script check, voice-snapped cut edges, qa.py after every full render (`--no-qa`), phrase captions max 3 words / 22 chars, `tools/zones.py` caption and framing guide, two-layer bible (`content/my-bible.md` from setup, update or Claude). First version of this file (all sections) | maintainer |
