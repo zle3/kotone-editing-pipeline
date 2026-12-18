@@ -36,7 +36,9 @@ LANG = CONFIG.get("language", "en")  # designed and tested in English; other lan
 
 
 def speech_model(gpu):
-    return "large-v3" if gpu else ("small.en" if LANG == "en" else "small")
+    # turbo on CPU: near large-v3 accuracy at a few times the speed. small.en misheard words often enough that
+    # captions needed hand fixes. About 1x real time on a laptop CPU, once per clip.
+    return "large-v3" if gpu else "large-v3-turbo"
 
 
 VENV_PY = os.path.join(ROOT, ".venv", "Scripts" if os.name == "nt" else "bin", "python.exe" if os.name == "nt" else "python")

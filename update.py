@@ -36,6 +36,10 @@ def main():
     if r.returncode:
         sys.exit("update failed, nothing changed:\n" + r.stderr)
     print("\nUpdated.")
+    sys.path.insert(0, ROOT)
+    import setup  # noqa: E402  (files of your own that this version expects: created if missing, never overwritten)
+    for name in setup.ensure_content():
+        print(f"New: content/{name} (yours: never uploaded, updates never touch it)")
     if git("rev-parse", "HEAD:requirements.txt").stdout != old_reqs:
         print("New Python packages needed: installing...")
         return subprocess.call([sys.executable, os.path.join(ROOT, "setup.py"), "--skip-test"])

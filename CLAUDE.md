@@ -5,6 +5,12 @@ The tools do the mechanical work; you make the calls. Read the owner's own rules
 
 @content/my-rules.md
 @content/voice.md
+@content/my-bible.md
+
+How the editor works, its rules and why: `docs/editor-bible.md` (read it before changing code or defaults). It ships with
+the editor and updates replace it, so never write the owner's decisions there: they go in `content/my-bible.md`, with the
+date and the owner's own words. If `content/my-bible.md` is missing (an older install updated with `git pull`), create it
+from `docs/my-bible.template.md`; never overwrite one that exists.
 
 If `config.json` is missing, setup hasn't run: follow "Setting this up with Claude Code" in README.md first.
 Run every tool with the project's Python, written with forward slashes so it works in Git Bash and PowerShell:
@@ -30,7 +36,9 @@ Run every tool with the project's Python, written with forward slashes so it wor
 2. Every spec option (title, zooms, pop-ups, end card, sound effects) is documented at the top of `tools/render.py`.
    Add a title box to the spec if wanted (`"title": {"text": "<hook for strangers>"}`), then
    `python tools/render.py projects/<video>/edit.json`.
-3. `python tools/qa.py <video>`. Every piece must PASS before you hand it over. A FAIL means a clipped word,
+3. render.py runs `tools/qa.py` itself after a full render (run it alone with `python tools/qa.py <video>`). If the
+   edit printed a framing note (eye line too low or high), pass it on: it's fixed by how they film, not by editing.
+   Every piece must PASS before you hand it over. A FAIL means a clipped word,
    leftover restart, doubled line or dead air: fix the cut (trim in the spec, or another take) and render again.
 4. Hand over the file path from `<videos>/<video>/export/` and say what you checked. Never call a video done
    without a passing qa.py (it also fails when captions, title, end card or pop-ups cover each other: move one,
@@ -54,7 +62,7 @@ Run every tool with the project's Python, written with forward slashes so it wor
 **"add an idea" / "what should I post"**: keep `content/ideas.md` (hook | payoff | status). Pick by payoff strength.
 
 **"change ..." / "always ..." / "never ..."** (style, rules, defaults): this project is a template the owner is meant to
-make their own. Make the change, and save lasting preferences in `content/my-rules.md` (it overrides this file and
+make their own. Make the change, log the decision in `content/my-bible.md`, and save lasting preferences in `content/my-rules.md` (it overrides this file and
 survives updates). Edit the code only when a rule can't do it, and say that "check for updates" will then stop on it.
 
 **Language:** set in `config.json` (`"language"`, default `en`). The tools were designed and tested in English; other
@@ -93,6 +101,8 @@ For each new recording:
   one word at a time); new videos start with it. White, on the chest, never over the mouth. If config.json has no
   "captions" yet, ask once ("one word at a time, or short phrases?") and save it with `python setup.py --captions <x>`.
   "Switch to word/phrase captions" = change the default the same way; "for this one" = only that video's edit.json. Title box at the top for a hook; end card pill above the captions (`"endcard": {"text": ..., "y": 0.66}`).
+- Placement follows the captions and framing guide in `docs/editor-bible.md`: captions 2-3 words on the chest, nothing
+  in the right-hand button column or the bottom 20%; `tools/zones.py` places them when assemble.py builds an edit.
 - Effects budget per video: one zoom on the hook, at most one more on the biggest moment; 0-2 quiet sound effects;
   pop-ups only for proof (a real screenshot or photo), never decoration.
 - Keep all text inside the middle 75% of the height (12.5%-87.5%).

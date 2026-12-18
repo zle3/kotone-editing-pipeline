@@ -48,10 +48,20 @@ def main():
 
     lines, fails, t = [], 0, 0.0
     floors = {}
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import render  # the same cut ranges the render used (voice-snapped edges, trimmed pauses)
     for i, c in enumerate(spec["clips"], 1):
-        s, e = c["trim"]
-        length = e - s
         path = os.path.join(src, c["file"])
+        jw = render.transcript_words(work, c["file"], spec)
+        if c.get("mode") == "talk":
+            mic = os.path.splitext(path)[0] + ".mic.wav"
+            mic = mic if os.path.exists(mic) and not c.get("phone_audio") else None
+            kw = [w for w in jw if not any(c0 <= (w["s"] + w["e"]) / 2 <= c1 for c0, c1 in c.get("cut", []))]
+            ranges = render.talk_keep(kw, c, 1e9, render.loudness(mic or path))
+        else:
+            ranges = [c["trim"]]
+        s, e = ranges[0][0], ranges[-1][1]
+        length = sum(b - a for a, b in ranges)
         if path not in floors:  # the room's quiet level, per clip
             whole = pcm(path)
             frames = sorted(db(whole[k:k + 320]) for k in range(0, len(whole) - 320, 3200))
@@ -63,8 +73,7 @@ def main():
         if db(pcm(path, e - 0.06, 0.06)) > quiet:
             problems.append("sound at the end cut (clipped word?)")
         # what should be heard: the caption words of this piece
-        words = [w["w"].strip() for seg in json.load(open(os.path.join(work, os.path.splitext(c["file"])[0] + ".json")))["segments"]
-                 for w in seg["words"] if s <= (w["s"] + w["e"]) / 2 <= e]
+        words = [w["w"].strip() for w in jw if s <= (w["s"] + w["e"]) / 2 <= e]
         want = norm(" ".join(words))
         seg = audio[int(t * SR):int((t + length) * SR)]
         res, _ = model.transcribe(seg, language=hw.LANG, vad_filter=False, condition_on_previous_text=False, beam_size=5)

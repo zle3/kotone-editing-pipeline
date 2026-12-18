@@ -35,10 +35,16 @@ def win_path(p):
 
 
 def speak(lines, folder):
-    """One wav per line with the Windows speech voice."""
+    """One wav per line with the Windows speech voice (macOS `say` when there's no PowerShell, for testing on a Mac)."""
     ps = shutil.which("powershell") or shutil.which("powershell.exe")
     if not ps:
-        return None
+        say = shutil.which("say")
+        if not say:
+            return None
+        wavs = [os.path.join(folder, f"t{i}.wav") for i in range(len(lines))]
+        for line, w in zip(lines, wavs):
+            subprocess.run([say, "--data-format=LEI16@22050", "-o", w, line], capture_output=True)
+        return wavs if all(os.path.exists(w) for w in wavs) else None
     cmds = ["Add-Type -AssemblyName System.Speech", "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer", "$s.Rate = 1"]
     wavs = []
     for i, line in enumerate(lines):
