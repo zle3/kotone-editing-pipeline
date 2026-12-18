@@ -59,7 +59,7 @@ LIST_STYLE = ("Style: List,Montserrat,46,&H00FFFFFF,&H00FFFFFF,&H00000000,&H9000
               "-1,0,0,0,100,100,0,0,1,4,2,7,90,60,0,1")
 SERIF_STYLE = ("Style: Serif,Lora,72,&H00FFFFFF,&H00FFFFFF,&H00000000,&H90000000,"
                "0,0,0,0,100,100,0,0,1,2,3,2,60,60,640,1")
-RENDER_VERSION = "4"  # bump to invalidate cached clip parts
+RENDER_VERSION = "10"  # bump to invalidate cached clip parts
 
 
 def ts(t):
@@ -144,8 +144,141 @@ def overlap_check(spec, events, title_png_path, title_hidden, endcard_png, endca
     return [m[1] for m in merged]
 
 
-def talk_keep(words, clip, dur):
-    """Keep ranges around spoken words; drop gaps longer than max_gap."""
+def script_lines(spec):
+    """Sentences the speaker meant to say, from spec "script" or script.txt / script.md in the clip folder.
+    Markdown scripts: the quoted lines are the script (direction notes and headings are skipped)."""
+    src = os.path.expandvars(spec.get("source_dir", ""))
+    paths = [os.path.expandvars(spec["script"])] if spec.get("script") else \
+        [os.path.join(src, n) for n in ("script.txt", "script.md")]
+    path = next((p for p in paths if os.path.exists(p)), None)
+    if not path:
+        return []
+    text = open(path, encoding="utf-8").read()
+    quoted = re.findall(r'^\s*[\w.]+\.?\s+["\u201c](.+?)["\u201d]\s*$', text, re.M)  # 1. "line"  /  1b. "line"
+    body = " ".join(quoted) if quoted else " ".join(l for l in text.splitlines()
+                                                     if l.strip() and not l.lstrip().startswith(("#", "*", "-", "|")))
+    return [x.strip() for x in re.split(r"(?<=[.?!])\s+", body) if x.strip()]
+
+
+def _norm_word(w):
+    return re.sub(r"[^\w']", "", w.lower())
+
+
+def fix_to_script(words, lines):
+    """Fix misheard words using the script, without touching ad-libs.
+    Each phrase is matched to its closest script sentence; a run of up to 3 words that differs from the script
+    is replaced only when it sounds alike ("their" heard as "there") and the words around it agree.
+    New words share the old words' time span, so caption timing still comes from the audio."""
+    import difflib
+    if not lines:
+        return words
+    one = [l.split() for l in lines]
+    sents = one + [a + b for a, b in zip(one, one[1:])]  # a phrase can run across two script sentences
+    out, k = [], 0
+    while k < len(words):  # phrases = runs of words without a pause of 0.4s or more
+        j = k + 1
+        while j < len(words) and words[j]["s"] - words[j - 1]["e"] < 0.4:
+            j += 1
+        ph = words[k:j]
+        k = j
+        pn = [_norm_word(w["w"]) for w in ph]
+        best, br = None, 0.0
+        for sw in sents:  # the sentence (or sentence pair) this phrase is closest to
+            sn = [_norm_word(x) for x in sw]
+            r = difflib.SequenceMatcher(None, pn, sn, autojunk=False).ratio()
+            if r > br:
+                best, br = sw, r
+        if not best or br < 0.6:
+            out += ph
+            continue
+        sn = [_norm_word(x) for x in best]
+        ops = difflib.SequenceMatcher(None, pn, sn, autojunk=False).get_opcodes()
+        for n, (tag, i1, i2, j1, j2) in enumerate(ops):
+            near = (n > 0 and ops[n - 1][0] == "equal") or (n + 1 < len(ops) and ops[n + 1][0] == "equal")
+            heard, meant = " ".join(pn[i1:i2]), " ".join(sn[j1:j2])
+            # same word, other form ("asked" vs "ask", "goal" vs "goals"), or one small word for another ("that" vs
+            # "the"): the speaker really said it differently, so the audio wins
+            small = {"a", "an", "the", "that", "this", "those", "these", "and", "but", "so", "to", "of", "for", "in", "on",
+                     "at", "is", "was", "are", "were", "it", "its", "it's", "i", "i'm", "my", "your", "their", "what"}
+            form = i2 - i1 == j2 - j1 and all(x[:4] == y[:4] or (x in small and y in small)
+                                                for x, y in zip(pn[i1:i2], sn[j1:j2]))
+            if (tag == "replace" and i2 - i1 <= 3 and j2 - j1 <= 3 and near and not form and
+                    difflib.SequenceMatcher(None, heard, meant).ratio() >= 0.6):
+                t0, t1 = ph[i1]["s"], ph[i2 - 1]["e"]
+                new = best[j1:j2]
+                span = sum(len(x) for x in new) or 1
+                t = t0
+                for x in new:
+                    d = (t1 - t0) * len(x) / span
+                    out.append({"w": " " + x.strip('"\u201c\u201d'), "s": round(t, 3), "e": round(t + d, 3)})
+                    t += d
+                print(f"script fix: \"{' '.join(w['w'].strip() for w in ph[i1:i2])}\" -> \"{' '.join(new)}\"", flush=True)
+            else:
+                out += ph[i1:i2]
+    return out
+
+
+_WORDS = {}
+
+
+def transcript_words(work, clip_file, spec):
+    """All words of a clip's transcript, with script fixes applied. render.py and qa.py both read words here."""
+    path = os.path.join(work, os.path.splitext(os.path.basename(clip_file))[0] + ".json")
+    key = (path, os.path.getmtime(path), json.dumps(script_lines(spec)))
+    if key not in _WORDS:
+        words = []
+        for w in (w for s in json.load(open(path, encoding="utf-8"))["segments"] for w in s["words"]):
+            if words and w["w"] and not w["w"][0].isspace() and w["s"] - words[-1]["e"] < 0.05:
+                # Whisper splits some words ("20" + "-minute", "1" + ".01am"): no leading space = same word
+                words[-1] = {**words[-1], "w": words[-1]["w"] + w["w"], "e": w["e"]}
+            else:
+                words.append(dict(w))
+        _WORDS[key] = fix_to_script(words, script_lines(spec))
+    return _WORDS[key]
+
+
+def loudness(path, hop=0.02):
+    """Voice level per `hop` seconds, in dB above room tone: (full band, 3 kHz high-pass). The full band finds the voice;
+    the high-pass catches "ch", "s", "t" endings that room hum hides in the full band."""
+    import numpy as np
+    out = []
+    for af in ([], ["-af", "highpass=f=3000"]):
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, *af, "-ac", "1", "-ar", "16000", "-f", "s16le", "-"],
+                             capture_output=True, check=True).stdout
+        a = np.frombuffer(raw, np.int16).astype(np.float32)
+        n = int(16000 * hop)
+        a = a[: len(a) // n * n].reshape(-1, n)
+        db = 20 * np.log10(np.sqrt((a * a).mean(1)) + 1)
+        out.append(db - np.percentile(db, 10))
+    k = min(len(out[0]), len(out[1]))
+    return out[0][:k], out[1][:k], hop
+
+
+def snap_to_voice(ranges, env, t0, t1):
+    """Whisper word times run early on soft endings (a trailing "s" or "ch") and leave dead air elsewhere.
+    Move each range's edges to where the voice actually starts and stops (unslop rule 3: no dead space),
+    searching up to 0.6s past the last word so trailing syllables are kept."""
+    import numpy as np
+    db, hi_db, hop = env
+    thr = 3  # dB above room tone: trailing "s" and "rs" sit only 2-5 dB above it
+    out = []
+    for k, (s, e) in enumerate(ranges):
+        lo = max(t0, out[-1][1] if out else t0, s - 0.2)
+        hi = min(t1, ranges[k + 1][0] if k + 1 < len(ranges) else t1, e + 0.6)
+        i0, i1 = int(lo / hop), int(hi / hop)
+        loud = np.nonzero(db[i0:i1] > thr)[0]
+        if len(loud):
+            j = i0 + loud[-1] + 1
+            stop = min(int(hi / hop), j + int(0.35 / hop))
+            hiss = np.nonzero(hi_db[j:stop] > 6)[0]  # a hissy ending ("-tch", "-s"), maybe after a short dip
+            j += hiss[-1] + 1 if len(hiss) else 0
+            s, e = max(lo, (i0 + loud[0]) * hop - 0.08), min(hi, j * hop + 0.12)
+        out.append([s, e])
+    return out
+
+
+def talk_keep(words, clip, dur, env=None):
+    """Keep ranges around spoken words; drop gaps longer than max_gap; snap edges to the voice when `env` is given."""
     pre, post = clip.get("pad", [0.1, 0.22])  # breathing room around each kept phrase
     gap = clip.get("max_gap", 0.4)
     t0, t1 = clip.get("trim", [0, dur])
@@ -164,6 +297,8 @@ def talk_keep(words, clip, dur):
         else:
             ranges.append([s, e])
         prev = "".join(c for c in w["w"].lower() if c.isalnum())
+    if env is not None and not clip.get("exact"):  # "exact": true keeps the trim as written
+        ranges = snap_to_voice(ranges, env, t0, t1)
     if ranges and clip.get("tail"):  # keep N seconds after the last word: the outtake tag after the CTA
         ranges[-1][1] = min(t1, ranges[-1][1] + clip["tail"])
     return ranges
@@ -241,12 +376,12 @@ def caption_events(words, ranges, offset, style="bold3", max_words=3, max_len=16
             txt = txt.upper() if style == "word_upper" else txt
             ev.append(f"Dialogue: 0,{ts(w['ns'])},{ts(end)},Word,,0,0,0,,{txt}")
         return ev
-    if style == "phrase":  # calmer: phrase (up to ~34 chars, wraps to 2 lines) stays up, no highlight
+    if style == "phrase":  # calmer: 2-3 words held together, no highlight (unslop rule 1: 2-3 words at a time)
         chunks, cur = [], []
         weak = {"a", "an", "the", "to", "of", "for", "and", "my", "was", "with", "any", "in", "on", "at", "your"}
         for w in ws:
             txt = " ".join(x["w"].strip() for x in cur + [w])
-            if cur and (len(cur) >= 7 or len(txt) > 34 or w["ns"] - cur[-1]["ne"] > 0.35
+            if cur and (len(cur) >= 3 or len(txt) > 22 or w["ns"] - cur[-1]["ne"] > 0.35
                         or cur[-1]["w"].strip()[-1:] in ".,?!:"):
                 carry = []  # don't end a phrase on "a", "the", "to"...: move it to the next one
                 while len(cur) > 1 and cur[-1]["w"].strip().lower() in weak:
@@ -511,7 +646,8 @@ def main():
         mic = os.path.join(src, name + ".mic.wav")  # synced 32-bit float mic recording (tools/mic_sync.py)
         mic = mic if os.path.exists(mic) and not clip.get("phone_audio") else None
         mmt = os.path.getmtime(mic) if mic else 0
-        key = hashlib.sha1(json.dumps([clip, preview, os.path.getmtime(path), wmt, mmt, RENDER_VERSION, enc_name],
+        key = hashlib.sha1(json.dumps([clip, preview, os.path.getmtime(path), wmt, mmt, RENDER_VERSION, enc_name,
+                                       script_lines(spec)],  # a script edit changes the captions
                                       sort_keys=True).encode()).hexdigest()[:16]
         part = os.path.join(cache, f"{name}_{key}.mp4")
         inp, off = [*hwdec, "-i", path], 0.0
@@ -519,10 +655,10 @@ def main():
             off = max(clip["trim"][0] - 2, 0)  # output starts at 0 = source second `off`; ranges are shifted below
             inp = [*hwdec, "-ss", f"{off:.3f}", "-t", f"{clip['trim'][1] + 2 - off:.3f}", "-i", path]
         if clip["mode"] == "talk":
-            words = [w for s in json.load(open(os.path.join(work, name + ".json")))["segments"] for w in s["words"]]
+            words = transcript_words(work, name, spec)
             # "cut": [[s, e], ...] source seconds to drop (a flubbed phrase, a repeated word)
             words = [w for w in words if not any(c0 <= (w["s"] + w["e"]) / 2 <= c1 for c0, c1 in clip.get("cut", []))]
-            ranges = talk_keep(words, clip, dur)
+            ranges = talk_keep(words, clip, dur, loudness(mic or path))
             # single-pass select (no per-cut split, no 4K frame buffering)
             expr = "+".join(f"between(t,{s - off:.3f},{e - off:.3f})" for s, e in ranges)
             ain = "0:a"
@@ -854,6 +990,11 @@ def main():
         shutil.copy(os.path.expandvars(spec["cover_image"]), cover)
     shutil.rmtree(tmp)
     print(f"done: {out} ({t:.1f}s)\ncover: {cover}\ncover options (set cover_time to the seconds in the name): {odir}")
+    # the caption check runs on every full render: a video isn't finished until every line passes (--no-qa skips it)
+    if not preview and not variant and "--no-qa" not in sys.argv:
+        print("\nchecking captions against the finished audio (tools/qa.py)...", flush=True)
+        project = os.path.basename(os.path.dirname(os.path.abspath(spec_path)))
+        sys.exit(subprocess.call([sys.executable, os.path.join(ROOT, "tools", "qa.py"), project]))
 
 
 if __name__ == "__main__":

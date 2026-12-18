@@ -293,6 +293,11 @@ def main():
     spec["assembled"] = True
     json.dump(spec, open(spec_path, "w"), indent=2)
     report.append(f"-> {spec_path} ({len(chosen)} pieces). Render: python tools/render.py {spec_path}")
+    if spec["clips"]:  # place title, captions and pop-ups around the speaker's face (caption/framing guide)
+        z = subprocess.run([sys.executable, os.path.join(hw.ROOT, "tools", "zones.py"), spec_path, "--apply"],
+                           capture_output=True, text=True)
+        report += [l for l in z.stdout.splitlines() if l.startswith("note:")] if z.returncode == 0 else \
+            ["zones: skipped (" + (z.stderr.strip().splitlines() or ["error"])[-1] + "); captions use the default spot"]
     open(os.path.join(work, "report.txt"), "w").write("\n".join(report) + "\n")
     print("\n".join(report))
 

@@ -34,7 +34,7 @@ def run(cmd, **kw):
 
 
 STEPS = 7
-MODEL_GB = {"large-v3": 3.09, "small.en": 0.48, "small": 0.48}
+MODEL_GB = {"large-v3": 3.09, "large-v3-turbo": 1.62, "small.en": 0.48, "small": 0.48}
 
 
 def step(n, title):
@@ -102,9 +102,11 @@ def main():
     ap.add_argument("--skip-test", action="store_true")
     a = ap.parse_args()
     fix = not a.check
+    if fix and os.path.exists(CONFIG):  # existing install (e.g. just updated): your own files first, before any check
+        ensure_content()
     print("Kotone editor setup" + (" (check only, nothing changes)" if a.check else ""))
     print("Every step prints its progress. The first run takes 10-20 minutes, mostly downloads (about 5 GB with an"
-          " NVIDIA GPU, under 1 GB without).", flush=True)
+          " NVIDIA GPU, about 1.6 GB without).", flush=True)
     cfg = json.load(open(CONFIG, encoding="utf-8")) if os.path.exists(CONFIG) else {}
 
     step(1, "Checking your system")
@@ -163,7 +165,7 @@ def main():
     if lang != "en":
         print(f"        language: {lang}. This editor was designed and tested in English: other languages should work"
               " but are untested.", flush=True)
-    model = "large-v3" if gpu else ("small.en" if lang == "en" else "small")
+    model = "large-v3" if gpu else "large-v3-turbo"  # same choice as tools/hw.py speech_model()
     have = run([VPY, "-c", f"from faster_whisper import WhisperModel; WhisperModel('{model}', device='cpu', "
                            "compute_type='int8', local_files_only=True)"]).returncode == 0
     if have:
@@ -188,10 +190,7 @@ def main():
     if fix:
         for d in (cfg["videos_folder"], os.path.join(cfg["videos_folder"], "drop"), os.path.join(ROOT, "content")):
             os.makedirs(d, exist_ok=True)
-        for name, text in TEMPLATES.items():  # your own notes: never overwritten, never uploaded
-            p = os.path.join(ROOT, "content", name)
-            if not os.path.exists(p):
-                open(p, "w", encoding="utf-8").write(text)
+        ensure_content()
         json.dump(cfg, open(CONFIG, "w", encoding="utf-8"), indent=2)
     if os.path.isdir(cfg["videos_folder"]):
         ok("videos folder", cfg["videos_folder"] + "  (new clips go in its drop folder)")
@@ -227,6 +226,21 @@ def finish():
     return 1 if needs else 0
 
 
+def ensure_content():
+    """Create any of your own notes files that are missing (new install, or a new file in an update). Never overwrites
+    one that exists. Returns the names created."""
+    os.makedirs(os.path.join(ROOT, "content"), exist_ok=True)
+    made = []
+    for name, text in TEMPLATES.items():  # your own notes: never overwritten, never uploaded
+        p = os.path.join(ROOT, "content", name)
+        if not os.path.exists(p):
+            if text is None:  # longer templates ship in docs/
+                text = open(os.path.join(ROOT, "docs", name.replace(".md", ".template.md")), encoding="utf-8").read()
+            open(p, "w", encoding="utf-8").write(text)
+            made.append(name)
+    return made
+
+
 TEMPLATES = {
     "log.md": "# Content log\nOne entry per video: what was filmed, the verdict, what changed, what got posted.\n",
     "ideas.md": "# Idea list\nOne idea per line: hook | the payoff (the new, specific thing the viewer learns) | status\n",
@@ -234,6 +248,7 @@ TEMPLATES = {
                 "Scripts get written in this voice.\n",
     "my-rules.md": "# My rules\nYour own style rules and series details. Claude reads this every session; updates never touch it.\n"
                    "Example: series name, day count, start date; words you never say; brands you use.\n",
+    "my-bible.md": None,  # from docs/my-bible.template.md: your decisions and open items (docs/editor-bible.md explains)
 }
 
 if __name__ == "__main__":

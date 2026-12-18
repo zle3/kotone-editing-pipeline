@@ -11,3 +11,4 @@ __pycache__/
 *.mov
 *.MOV
 *.wav
+.DS_Store
