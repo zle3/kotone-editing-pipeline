@@ -311,15 +311,10 @@ decision is not deleted: its status says what replaced it.
 ## 13. Open items
 
 ### Waiting on the maintainer
-- **Release the `port-captions` branch**: commit, test a fresh install and an update on a clean Windows machine,
-  merge, and replace "port-captions branch" in the changelog with the commit id.
-- Do not commit the stray `tools/render.py.orig` and `tools/qa.py.orig` in the working tree.
+- **Release the caption/framing update** (git 5bc67d6, a92f862): test a fresh install and an update on a clean Windows
+  machine, then merge to main.
 
 ### Known problems
-- **Setup downloads the old CPU model.** `setup.py` step 5 still picks `small.en` / `small` without an NVIDIA card,
-  while `tools/hw.py` now picks `large-v3-turbo`, so a new install downloads both and the first transcription
-  downloads 1.6 GB more. The setup intro's "under 1 GB without" an NVIDIA card is then stale. Fix setup to use
-  `hw.speech_model` before release.
 - Languages other than English are untested.
 
 ### Contradictions resolved
@@ -345,4 +340,4 @@ Check from: 2026-12-18
 
 | Date (Pacific) | What changed | By |
 |---|---|---|
-| 2026-12-18 | port-captions branch: phrase-by-phrase transcription (Silero VAD; large-v3-turbo on CPU, large-v3 on NVIDIA), script check, voice-snapped cut edges, qa.py after every full render (`--no-qa`), phrase captions max 3 words / 22 chars, `tools/zones.py` caption and framing guide, two-layer bible (`content/my-bible.md` from setup, update or Claude). First version of this file (all sections) | maintainer |
+| 2026-12-18 | git 5bc67d6, a92f862: phrase-by-phrase transcription (Silero VAD; large-v3-turbo on CPU, large-v3 on NVIDIA), script check, voice-snapped cut edges, qa.py after every full render (`--no-qa`), phrase captions max 3 words / 22 chars, `tools/zones.py` caption and framing guide, two-layer bible (`content/my-bible.md` from setup, update or Claude). First version of this file (all sections) | maintainer |
