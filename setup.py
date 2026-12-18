@@ -102,6 +102,8 @@ def main():
     ap.add_argument("--skip-test", action="store_true")
     a = ap.parse_args()
     fix = not a.check
+    if fix and os.path.exists(CONFIG):  # existing install (e.g. just updated): your own files first, before any check
+        ensure_content()
     print("Kotone editor setup" + (" (check only, nothing changes)" if a.check else ""))
     print("Every step prints its progress. The first run takes 10-20 minutes, mostly downloads (about 5 GB with an"
           " NVIDIA GPU, about 1.6 GB without).", flush=True)
